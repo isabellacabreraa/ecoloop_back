@@ -1,31 +1,21 @@
 const jwt = require('jsonwebtoken');
 
-function autenticarToken(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+const authMiddleware = (req, res, next) => {
+  const authHeader = req.headers.authorization;
 
-  if (!token) {
-    return res.status(401).json({ erro: 'Acesso negado. Token não fornecido.' });
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ erro: 'Token de autenticação não fornecido.' });
   }
+
+  const token = authHeader.split(' ')[1];
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.usuario = decoded;
-    next();
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'ecoloop_valinhos_secret_2026');
+    req.usuario = decoded; // Contém { id_usuario, tipo_perfil }
+    return next();
   } catch (err) {
-    return res.status(403).json({ erro: 'Token inválido ou expirado.' });
+    return res.status(401).json({ erro: 'Token inválido ou expirado.' });
   }
-}
+};
 
-function autorizarPerfis(...perfisPermitidos) {
-  return (req, res, next) => {
-    if (!req.usuario || !perfisPermitidos.includes(req.usuario.tipo_perfil)) {
-      return res.status(403).json({
-        erro: 'Operação bloqueada: você não possui permissão para esta ação.',
-      });
-    }
-    next();
-  };
-}
-
-module.exports = { autenticarToken, autorizarPerfis };
+module.exports = authMiddleware;

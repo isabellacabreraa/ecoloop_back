@@ -1,43 +1,29 @@
 const express = require('express');
 const router = express.Router();
 
-const { autenticarToken, autorizarPerfis } = require('../middlewares/authMiddleware');
-const authController = require('../controllers/authController');
-const ecopontoController = require('../controllers/ecopontoController');
-const categoriaController = require('../controllers/categoriaController');
-const descarteController = require('../controllers/descarteController');
-const beneficioController = require('../controllers/beneficioController');
+const authMiddleware = require('../middlewares/authMiddleware');
+const UsuarioController = require('../controllers/usuarioController');
+const EcopontoController = require('../controllers/ecopontoController');
+const DescarteController = require('../controllers/descarteController');
+const BeneficioController = require('../controllers/beneficioController');
 
-// Healthcheck
-router.get('/health', (req, res) => res.json({ status: 'OK', projeto: 'Ecoloop API 2026' }));
+// Rotas Públicas
+router.post('/auth/cadastrar', UsuarioController.cadastrar);
+router.post('/auth/login', UsuarioController.login);
 
-// Autenticação e Impacto do Usuário
-router.post('/auth/register', authController.registrar);
-router.post('/auth/login', authController.login);
-router.get('/usuarios/me/impacto', autenticarToken, authController.obterMeuImpacto);
+router.get('/ecopontos', EcopontoController.listar);
+router.get('/ecopontos/:id', EcopontoController.detalhar);
+router.get('/categorias', EcopontoController.listarCategorias);
+router.get('/beneficios', BeneficioController.listar);
 
-// Ecopontos (CRUD completo + Aprovação)
-router.get('/ecopontos', ecopontoController.listar);
-router.get('/ecopontos/:id', ecopontoController.buscarPorId);
-router.post('/ecopontos', autenticarToken, autorizarPerfis('GESTOR', 'ADMIN'), ecopontoController.criar);
-router.put('/ecopontos/:id', autenticarToken, autorizarPerfis('GESTOR', 'ADMIN'), ecopontoController.atualizar);
-router.patch('/ecopontos/:id/status', autenticarToken, autorizarPerfis('ADMIN'), ecopontoController.alterarStatus);
-router.delete('/ecopontos/:id', autenticarToken, autorizarPerfis('ADMIN'), ecopontoController.remover);
+// Rotas Protegidas (Exigem Token Bearer)
+router.get('/usuarios/perfil', authMiddleware, UsuarioController.meuPerfil);
+router.post('/ecopontos', authMiddleware, EcopontoController.cadastrar);
 
-// Categorias e Guia Prático de Descarte
-router.get('/categorias', categoriaController.listarCategorias);
-router.get('/guias', categoriaController.listarGuias);
-router.post('/guias', autenticarToken, autorizarPerfis('ADMIN'), categoriaController.criarGuia);
+router.post('/descartes', authMiddleware, DescarteController.registrar);
+router.get('/descartes/historico', authMiddleware, DescarteController.meuHistorico);
+router.patch('/descartes/:id/validar', authMiddleware, DescarteController.validar);
 
-// Registro e Validação de Descartes
-router.post('/descartes', autenticarToken, descarteController.criar);
-router.get('/descartes/meus', autenticarToken, descarteController.listarMeus);
-router.get('/descartes/ecoponto/:id', autenticarToken, autorizarPerfis('GESTOR', 'ADMIN'), descarteController.listarPorEcoponto);
-router.patch('/descartes/:id/validar', autenticarToken, autorizarPerfis('GESTOR', 'ADMIN'), descarteController.validar);
-
-// Benefícios e Vouchers
-router.get('/beneficios', beneficioController.listarBeneficios);
-router.post('/beneficios/:id/resgatar', autenticarToken, beneficioController.resgatar);
-router.get('/beneficios/meus-resgates', autenticarToken, beneficioController.listarMeusResgates);
+router.post('/beneficios/resgatar', authMiddleware, BeneficioController.resgatar);
 
 module.exports = router;
